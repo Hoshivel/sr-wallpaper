@@ -84,6 +84,19 @@ test("fire vaporizes river into steam and settles back to river", () => {
   assert.equal(world.tiles[hexKey(0, 0)].terrain, "river");
 });
 
+test("melted base ice tiles in frostfire gently refreeze back to ice", () => {
+  const world = createWorld("frostfire", "sandbox", 11);
+  const iceKey = hexKey(2, -3);
+  assert.equal(world.tiles[iceKey].baseTerrain, "ice");
+  assert.equal(world.tiles[iceKey].terrain, "ice");
+
+  applyBrush(world, 2, -3, "fire", true);
+  assert.equal(world.tiles[iceKey].terrain, "river");
+
+  advanceWorld(world, 22.0, 0.25);
+  assert.equal(world.tiles[iceKey].terrain, "ice");
+});
+
 test("frost freezes river into ice and cools scorched ground into snow", () => {
   const world = createWorld("frostfire", "sandbox", 9);
   assert.equal(world.tiles[hexKey(0, 0)].terrain, "river");

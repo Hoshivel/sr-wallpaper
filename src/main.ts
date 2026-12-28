@@ -396,10 +396,10 @@ function mount(): void {
     renderer.resize(window.innerWidth, window.innerHeight);
   });
 
-  // Clock timer managed alongside pause/resume so paused state uses zero timers!
+  // Clock timer managed alongside showClock and pause/resume so zero timers run when hidden or paused.
   let clockTimer: number | null = null;
   function startClockTimer(): void {
-    if (clockTimer !== null) return;
+    if (!config.showClock || loop.isPaused() || clockTimer !== null) return;
     updateClock();
     clockTimer = window.setInterval(updateClock, 15_000);
   }
@@ -407,6 +407,13 @@ function mount(): void {
     if (clockTimer !== null) {
       window.clearInterval(clockTimer);
       clockTimer = null;
+    }
+  }
+  function syncClockTimer(): void {
+    if (config.showClock && !loop.isPaused()) {
+      startClockTimer();
+    } else {
+      stopClockTimer();
     }
   }
 
@@ -452,20 +459,17 @@ function mount(): void {
         setTheme(world, config.theme);
       }
       syncUi();
+      syncClockTimer();
     },
     onPaused: (paused) => {
       loop.setPaused(paused);
-      if (paused) {
-        stopClockTimer();
-      } else {
-        startClockTimer();
-      }
+      syncClockTimer();
     },
   });
 
   // Initial sync & start.
   syncUi();
-  startClockTimer();
+  syncClockTimer();
   loop.start();
 }
 

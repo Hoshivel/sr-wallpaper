@@ -321,7 +321,7 @@ function applyFire(world: WorldState, tile: TileState, fromUser: boolean): void 
     tile.terrain = "river";
     tile.burningTimer = 0;
     tile.pulse = 1;
-    setRegenIfAllowed(world, tile, world.theme === "glacial" ? REGEN_ICE_THAW_SEC : 0);
+    setRegenIfAllowed(world, tile, tile.baseTerrain === "ice" ? REGEN_ICE_THAW_SEC : 0);
     emit(world, { kind: "melt", q: tile.q, r: tile.r, ring: 0, brush: "fire" });
     if (wasIce) {
       let thawed = 0;
@@ -331,7 +331,7 @@ function applyFire(world: WorldState, tile: TileState, fromUser: boolean): void 
         if (nt && nt.terrain === "ice") {
           nt.terrain = "river";
           nt.pulse = 0.85;
-          setRegenIfAllowed(world, nt, world.theme === "glacial" ? REGEN_ICE_THAW_SEC : 0);
+          setRegenIfAllowed(world, nt, nt.baseTerrain === "ice" ? REGEN_ICE_THAW_SEC : 0);
           emit(world, { kind: "melt", q: nt.q, r: nt.r, ring: 1, brush: "fire" });
           thawed++;
         }
