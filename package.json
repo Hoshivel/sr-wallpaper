@@ -1,0 +1,22 @@
+{
+  "name": "sr-wallpaper",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "description": "Shattered Realms Desktop Arena (碎界互動桌布) — playable elemental terrain tactics Web Wallpaper for Wallpaper Engine.",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "vite --port 5175 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "build": "npm run typecheck && npm test && vite build && node scripts/build-workshop.mjs && node scripts/check-dist.mjs",
+    "preview": "vite preview --port 4175 --strictPort"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  }
+}

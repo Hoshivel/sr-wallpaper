@@ -1,0 +1,3 @@
+# Gitleaks configuration: default rules with no internal names.
+[extend]
+useDefault = true
