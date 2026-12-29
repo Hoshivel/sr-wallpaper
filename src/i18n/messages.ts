@@ -16,6 +16,14 @@ export interface Messages {
   infoDemoLink: string;
   infoOfficialLink: string;
   infoGithubLink: string;
+  infoEcosystemTitle: string;
+  infoEcosystem: {
+    mc: string;
+    mini: string;
+    dst: string;
+    balatro: string;
+    mindustry: string;
+  };
   close: string;
   puzzleLabel: string;
   puzzleSolved: string;
@@ -70,6 +78,14 @@ const zhTW: Messages = {
   infoDemoLink: "免費線上試玩 Demo",
   infoOfficialLink: "前往《碎界》官網",
   infoGithubLink: "GitHub 原始碼（Apache-2.0）",
+  infoEcosystemTitle: "碎界衍生生態",
+  infoEcosystem: {
+    mc: "Minecraft",
+    mini: "2D 微縮版",
+    dst: "DST",
+    balatro: "Balatro",
+    mindustry: "Mindustry",
+  },
   close: "關閉",
   puzzleLabel: "殘局",
   puzzleSolved: "已達成",
@@ -124,6 +140,14 @@ const zhCN: Messages = {
   infoDemoLink: "免费在线试玩 Demo",
   infoOfficialLink: "前往《碎界》官网",
   infoGithubLink: "GitHub 源代码（Apache-2.0）",
+  infoEcosystemTitle: "碎界衍生生态",
+  infoEcosystem: {
+    mc: "Minecraft",
+    mini: "2D 微缩版",
+    dst: "DST",
+    balatro: "Balatro",
+    mindustry: "Mindustry",
+  },
   close: "关闭",
   puzzleLabel: "残局",
   puzzleSolved: "已达成",
@@ -178,6 +202,14 @@ const en: Messages = {
   infoDemoLink: "Play Free Browser Demo",
   infoOfficialLink: "Official Website",
   infoGithubLink: "Source on GitHub (Apache-2.0)",
+  infoEcosystemTitle: "Ecosystem",
+  infoEcosystem: {
+    mc: "Minecraft",
+    mini: "Mini 2D",
+    dst: "DST",
+    balatro: "Balatro",
+    mindustry: "Mindustry",
+  },
   close: "Close",
   puzzleLabel: "Puzzle",
   puzzleSolved: "Solved",
@@ -232,6 +264,14 @@ const ja: Messages = {
   infoDemoLink: "ブラウザ体験版を遊ぶ",
   infoOfficialLink: "公式サイトへ",
   infoGithubLink: "GitHub ソース（Apache-2.0）",
+  infoEcosystemTitle: "関連作品",
+  infoEcosystem: {
+    mc: "Minecraft",
+    mini: "ミニ版",
+    dst: "DST",
+    balatro: "Balatro",
+    mindustry: "Mindustry",
+  },
   close: "閉じる",
   puzzleLabel: "パズル",
   puzzleSolved: "クリア",

@@ -17,7 +17,7 @@ import { ISLAND_COORDS, hexKey } from "../src/engine/hex.ts";
 import { THEME_IDS } from "../src/engine/maps.ts";
 import { PUZZLES } from "../src/engine/puzzles.ts";
 import { LOCALES, MESSAGES } from "../src/i18n/messages.ts";
-import { buildDemoUrl, buildOfficialPlayUrl } from "../src/links.ts";
+import { ECOSYSTEM_LINKS, buildDemoUrl, buildOfficialPlayUrl } from "../src/links.ts";
 import {
   DEFAULT_CONFIG,
   FrameLoopController,
@@ -472,11 +472,32 @@ test("official site and demo URLs match sr-web locale routes and attribution par
     assert.equal(official.origin, "https://sr.hoshivel.com");
     assert.equal(official.pathname, expectedPaths[loc]);
     assert.equal(official.searchParams.get("utm_source"), "sr_wallpaper");
+    assert.equal(official.searchParams.get("utm_medium"), "in_game");
     assert.equal(official.hash, "#play");
 
     const demo = new URL(buildDemoUrl(loc));
     assert.equal(demo.origin, "https://demo.sr.hoshivel.com");
     assert.equal(demo.searchParams.get("lang"), loc);
     assert.equal(demo.searchParams.get("utm_source"), "sr_wallpaper");
+    assert.equal(demo.searchParams.get("utm_medium"), "in_game");
   }
+
+  const customOfficial = new URL(buildOfficialPlayUrl("en", "custom_src", "readme"));
+  assert.equal(customOfficial.searchParams.get("utm_source"), "custom_src");
+  assert.equal(customOfficial.searchParams.get("utm_medium"), "readme");
+  const customDemo = new URL(buildDemoUrl("ja", "custom_src", "readme"));
+  assert.equal(customDemo.searchParams.get("lang"), "ja");
+  assert.equal(customDemo.searchParams.get("utm_source"), "custom_src");
+  assert.equal(customDemo.searchParams.get("utm_medium"), "readme");
+
+  assert.deepEqual(
+    ECOSYSTEM_LINKS.map((l) => l.href),
+    [
+      "https://github.com/Hoshivel/sr-mc",
+      "https://github.com/Hoshivel/sr-mini",
+      "https://github.com/Hoshivel/sr-dst",
+      "https://github.com/Hoshivel/sr-balatro",
+      "https://github.com/Hoshivel/sr-mindustry",
+    ],
+  );
 });
