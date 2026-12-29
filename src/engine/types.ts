@@ -139,6 +139,7 @@ export interface PuzzleDef {
 
 export interface WorldState {
   theme: ThemeId;
+  preferredTheme: ThemeId;
   mode: ModeId;
   tiles: Record<string, TileState>;
   pending: PendingReaction[];

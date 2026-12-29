@@ -11,17 +11,20 @@ import {
   drainEvents,
   loadPuzzle,
   setMode,
+  setTheme,
 } from "../src/engine/engine.ts";
 import { ISLAND_COORDS, hexKey } from "../src/engine/hex.ts";
 import { THEME_IDS } from "../src/engine/maps.ts";
 import { PUZZLES } from "../src/engine/puzzles.ts";
 import { LOCALES, MESSAGES } from "../src/i18n/messages.ts";
+import { buildDemoUrl, buildOfficialPlayUrl } from "../src/links.ts";
 import {
   DEFAULT_CONFIG,
   FrameLoopController,
   IDLE_DELAY_MS,
   IDLE_FPS_CAP,
   PROPERTY_KEYS,
+  parseGeneralProperties,
   parseUserProperties,
 } from "../src/wallpaperApi.ts";
 
@@ -298,5 +301,182 @@ test("all 4 locales share strict key parity with zh-TW", () => {
   for (const loc of LOCALES) {
     const keys = collectKeys(MESSAGES[loc]);
     assert.deepEqual(keys, baseKeys, `Locale key mismatch for ${loc}`);
+  }
+});
+
+test("preferredTheme is preserved across puzzle switches and restored on exit to sandbox/ambient", () => {
+  const world = createWorld("starmark", "sandbox", 77);
+  assert.equal(world.preferredTheme, "starmark");
+  assert.equal(world.theme, "starmark");
+
+  // Entering puzzle mode loads puzzle 0 (frostfire) without overwriting preferredTheme.
+  setMode(world, "puzzle");
+  assert.equal(world.theme, "frostfire");
+  assert.equal(world.preferredTheme, "starmark");
+
+  // Load puzzle 2 (index 1, freeze_crossing, glacial).
+  loadPuzzle(world, 1);
+  assert.equal(world.theme, "glacial");
+  assert.equal(world.preferredTheme, "starmark");
+
+  // Solve puzzle 2 and auto-advance to puzzle 3 (index 2, vine_burst, frostfire).
+  const p2 = PUZZLES[1];
+  for (const step of p2.solution) {
+    applyBrush(world, step.q, step.r, step.brush, true);
+  }
+  advanceWorld(world, 1.0, 0.1);
+  assert.equal(world.puzzleSolved, true);
+  advanceWorld(world, 3.0, 0.1);
+  assert.equal(world.puzzleIndex, 2);
+  assert.equal(world.theme, PUZZLES[2].theme);
+  assert.equal(world.preferredTheme, "starmark");
+
+  // Returning to sandbox restores preferredTheme AND its tiles.
+  setMode(world, "sandbox");
+  assert.equal(world.theme, "starmark");
+  assert.equal(world.preferredTheme, "starmark");
+  const starmarkRef = createWorld("starmark", "sandbox", 77);
+  assert.equal(world.tiles[hexKey(0, 0)].terrain, starmarkRef.tiles[hexKey(0, 0)].terrain);
+
+  // Explicit theme change in puzzle mode updates both theme and preferredTheme.
+  setMode(world, "puzzle");
+  loadPuzzle(world, 1);
+  assert.equal(world.theme, "glacial");
+  setTheme(world, "frostfire");
+  assert.equal(world.theme, "frostfire");
+  assert.equal(world.preferredTheme, "frostfire");
+
+  // Returning to ambient restores updated preferredTheme.
+  loadPuzzle(world, 1);
+  assert.equal(world.theme, "glacial");
+  setMode(world, "ambient");
+  assert.equal(world.theme, "frostfire");
+  assert.equal(world.preferredTheme, "frostfire");
+  const frostfireRef = createWorld("frostfire", "ambient", 77);
+  assert.equal(world.tiles[hexKey(0, 0)].terrain, frostfireRef.tiles[hexKey(0, 0)].terrain);
+});
+
+test("parseGeneralProperties clamps valid FPS and ignores invalid inputs", () => {
+  assert.equal(parseGeneralProperties(null, null), null);
+  assert.equal(parseGeneralProperties(undefined, 30), 30);
+  assert.equal(parseGeneralProperties({}, 30), 30);
+  assert.equal(parseGeneralProperties({ fps: "10" }, 30), 30);
+  assert.equal(parseGeneralProperties({ fps: 0 }, 30), 30);
+  assert.equal(parseGeneralProperties({ fps: -15 }, 30), 30);
+  assert.equal(parseGeneralProperties({ fps: Number.NaN }, 30), 30);
+  assert.equal(parseGeneralProperties({ fps: Number.POSITIVE_INFINITY }, 30), 30);
+
+  assert.equal(parseGeneralProperties({ fps: 0.2 }, null), 1);
+  assert.equal(parseGeneralProperties({ fps: 9.6 }, null), 10);
+  assert.equal(parseGeneralProperties({ fps: 10 }, null), 10);
+  assert.equal(parseGeneralProperties({ fps: 144 }, null), 144);
+  assert.equal(parseGeneralProperties({ fps: 500 }, null), 240);
+});
+
+test("FrameLoopController honors hostFpsLimit=10 when active and idle, plus pause/resume", () => {
+  let nowMs = 0;
+  let nextId = 1;
+  let canceled = [];
+  const callbacks = new Map();
+  let ticks = 0;
+  let lastEffective = 0;
+  let hostFpsLimit = 10;
+
+  const loop = new FrameLoopController({
+    scheduler: {
+      requestFrame: (cb) => {
+        const id = nextId++;
+        callbacks.set(id, cb);
+        return id;
+      },
+      cancelFrame: (id) => {
+        canceled.push(id);
+        callbacks.delete(id);
+      },
+      now: () => nowMs,
+    },
+    getFpsLimit: () => 30,
+    getHostFpsLimit: () => hostFpsLimit,
+    getIdleThrottle: () => true,
+    onTick: (_dt, effectiveFps) => {
+      ticks++;
+      lastEffective = effectiveFps;
+    },
+  });
+
+  loop.start();
+  assert.equal(loop.getEffectiveFps(0), 10);
+
+  // At 50ms (< 100ms interval for 10 FPS), tick must not fire yet.
+  nowMs = 50;
+  for (const cb of [...callbacks.values()]) {
+    callbacks.clear();
+    cb(nowMs);
+  }
+  assert.equal(ticks, 0);
+
+  // At 100ms, tick fires once with effectiveFps = 10.
+  nowMs = 100;
+  for (const cb of [...callbacks.values()]) {
+    callbacks.clear();
+    cb(nowMs);
+  }
+  assert.equal(ticks, 1);
+  assert.equal(lastEffective, 10);
+
+  // Idle after 10s must STAY capped at 10 FPS (never bumped up to 15).
+  nowMs = IDLE_DELAY_MS + 500;
+  assert.equal(loop.getEffectiveFps(nowMs), 10);
+
+  // setPaused(true) cancels pending animation frame immediately.
+  loop.setPaused(true);
+  assert.equal(loop.isPaused(), true);
+  assert.equal(callbacks.size, 0);
+  assert.ok(canceled.length >= 1);
+
+  // setPaused(false) resumes cleanly and stays capped at 10 FPS.
+  loop.setPaused(false);
+  nowMs += 60;
+  for (const cb of [...callbacks.values()]) {
+    callbacks.clear();
+    cb(nowMs);
+  }
+  assert.equal(ticks, 1);
+  nowMs += 40;
+  for (const cb of [...callbacks.values()]) {
+    callbacks.clear();
+    cb(nowMs);
+  }
+  assert.equal(ticks, 2);
+  assert.equal(lastEffective, 10);
+
+  // Raising host cap above project cap falls back to project cap (active) / idle cap (idle).
+  hostFpsLimit = 120;
+  loop.notifyActivity();
+  assert.equal(loop.getEffectiveFps(nowMs), 30);
+  nowMs += IDLE_DELAY_MS + 1;
+  assert.equal(loop.getEffectiveFps(nowMs), IDLE_FPS_CAP);
+  loop.stop();
+});
+
+test("official site and demo URLs match sr-web locale routes and attribution params", () => {
+  const expectedPaths = {
+    "zh-TW": "/",
+    "zh-CN": "/zh-cn/",
+    en: "/en/",
+    ja: "/ja/",
+  };
+
+  for (const loc of LOCALES) {
+    const official = new URL(buildOfficialPlayUrl(loc));
+    assert.equal(official.origin, "https://sr.hoshivel.com");
+    assert.equal(official.pathname, expectedPaths[loc]);
+    assert.equal(official.searchParams.get("utm_source"), "sr_wallpaper");
+    assert.equal(official.hash, "#play");
+
+    const demo = new URL(buildDemoUrl(loc));
+    assert.equal(demo.origin, "https://demo.sr.hoshivel.com");
+    assert.equal(demo.searchParams.get("lang"), loc);
+    assert.equal(demo.searchParams.get("utm_source"), "sr_wallpaper");
   }
 });

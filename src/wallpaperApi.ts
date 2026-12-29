@@ -114,6 +114,25 @@ export function parseUserProperties(
   return next;
 }
 
+export interface RawGeneralProperties {
+  fps?: unknown;
+  [key: string]: unknown;
+}
+
+/** Pure parser for Wallpaper Engine general properties (host FPS cap). */
+export function parseGeneralProperties(
+  props: RawGeneralProperties | null | undefined,
+  currentHostFps: number | null = null,
+): number | null {
+  if (!props || typeof props !== "object") {
+    return currentHostFps;
+  }
+  if (typeof props.fps !== "number" || !Number.isFinite(props.fps) || props.fps <= 0) {
+    return currentHostFps;
+  }
+  return clampNumber(props.fps, 1, 240);
+}
+
 export function schemeColorToRgb(raw: string): [number, number, number] {
   if (!isValidSchemeColor(raw)) return [18, 26, 46];
   const [r, g, b] = raw.trim().split(/\s+/).map(Number);
@@ -132,17 +151,19 @@ export interface FrameScheduler {
 export interface LoopControllerOptions {
   scheduler?: FrameScheduler;
   getFpsLimit: () => number;
+  getHostFpsLimit?: () => number | null;
   getIdleThrottle: () => boolean;
   onTick: (dtSeconds: number, effectiveFps: number) => void;
 }
 
 /**
  * Low-CPU render loop controller supporting Wallpaper Engine setPaused(true)
- * with immediate cancelAnimationFrame and automatic 15 FPS idle throttling after 10s.
+ * with immediate cancelAnimationFrame, host FPS cap, and automatic 15 FPS idle throttling after 10s.
  */
 export class FrameLoopController {
   private readonly scheduler: FrameScheduler;
   private readonly getFpsLimit: () => number;
+  private readonly getHostFpsLimit?: () => number | null;
   private readonly getIdleThrottle: () => boolean;
   private readonly onTick: (dtSeconds: number, effectiveFps: number) => void;
   private rafId: number | null = null;
@@ -157,6 +178,7 @@ export class FrameLoopController {
       now: () => performance.now(),
     };
     this.getFpsLimit = opts.getFpsLimit;
+    this.getHostFpsLimit = opts.getHostFpsLimit;
     this.getIdleThrottle = opts.getIdleThrottle;
     this.onTick = opts.onTick;
     this.lastActivityMs = this.scheduler.now();
@@ -200,9 +222,15 @@ export class FrameLoopController {
   }
 
   public getEffectiveFps(nowMs: number = this.scheduler.now()): number {
-    const cap = Math.max(IDLE_FPS_CAP, Math.min(60, this.getFpsLimit()));
-    if (!this.getIdleThrottle()) return cap;
-    return nowMs - this.lastActivityMs >= IDLE_DELAY_MS ? Math.min(cap, IDLE_FPS_CAP) : cap;
+    const projectCap = Math.max(IDLE_FPS_CAP, Math.min(60, this.getFpsLimit()));
+    const rawHostCap = this.getHostFpsLimit?.();
+    const hostCap =
+      rawHostCap !== null && rawHostCap !== undefined && Number.isFinite(rawHostCap) && rawHostCap > 0
+        ? Math.max(1, rawHostCap)
+        : Infinity;
+    const activeCap = Math.min(projectCap, hostCap);
+    if (!this.getIdleThrottle()) return activeCap;
+    return nowMs - this.lastActivityMs >= IDLE_DELAY_MS ? Math.min(activeCap, IDLE_FPS_CAP) : activeCap;
   }
 
   private readonly step = (nowMs: number): void => {
@@ -229,6 +257,7 @@ declare global {
   interface Window {
     wallpaperPropertyListener?: {
       applyUserProperties?: (props: RawWallpaperProperties) => void;
+      applyGeneralProperties?: (props: RawGeneralProperties) => void;
       setPaused?: (paused: boolean) => void;
     };
   }
@@ -236,12 +265,16 @@ declare global {
 
 export function registerWallpaperListener(handlers: {
   onProperties: (props: RawWallpaperProperties) => void;
+  onGeneralProperties?: (props: RawGeneralProperties) => void;
   onPaused: (paused: boolean) => void;
 }): void {
   if (typeof window === "undefined") return;
   window.wallpaperPropertyListener = {
     applyUserProperties(props: RawWallpaperProperties) {
       handlers.onProperties(props);
+    },
+    applyGeneralProperties(props: RawGeneralProperties) {
+      handlers.onGeneralProperties?.(props);
     },
     setPaused(paused: boolean) {
       handlers.onPaused(Boolean(paused));

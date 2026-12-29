@@ -41,14 +41,20 @@ hoshi test
 
 ## 匯入 Wallpaper Engine 與發佈至 Steam Workshop
 
-1. 執行 `npm run build`，取得 `dist/` 目錄。
-2. 開啟 **Wallpaper Engine** → 左下角 **Open Wallpaper / 開啟桌布** → **Create Wallpaper / 製作桌布**。
-3. 將 `dist/project.json`（或整個 `dist/` 資料夾內容）匯入編輯器。
-4. 在屬性面板可直接調整語言（`locale`）、模式（`mode`）、主題（`theme`）、幀率上限（`fpsLimit`）、閒置降頻（`idleThrottle`）、時鐘、控制列、微粒、音效與主題色。
+1. 執行 `npm run build`，取得 `dist/` 目錄與 `dist-workshop/sr-wallpaper-workshop.zip`。
+2. **方式 A（推薦：開啟已封裝專案）**：
+   - 將 `dist/` 完整複製（或解壓 `dist-workshop/sr-wallpaper-workshop.zip`）至 `<Steam>/steamapps/common/wallpaper_engine/projects/myprojects/sr-wallpaper/`。
+   - 在 Wallpaper Engine 編輯器開啟該資料夾內的 `project.json`。
+3. **方式 B（透過 Create Wallpaper 新建）**：
+   - 開啟 **Wallpaper Engine** → 左下角 **Open Wallpaper / 開啟桌布** → **Create Wallpaper / 製作桌布**，選取 **`dist/index.html`**（由編輯器產生新的專案檔）。
+   - 將 `dist/assets/`、`dist/preview.jpg` 複製到新專案資料夾，並把 `dist/project.json` 內的 `general.properties` 合併進新專案的 `project.json`。
+4. 在屬性面板可直接調整語言（`locale`）、模式（`mode`）、主題（`theme`）、幀率上限（`fpsLimit`）、閒置降頻（`idleThrottle`）、時鐘、控制列、微粒、音效與主題色；Wallpaper Engine 主程式的 `applyGeneralProperties.fps` 亦會自動生效並覆寫較高的幀率上限。
 5. 確認預覽圖 `dist/preview.jpg` 後，即可透過編輯器的 **Workshop → Prepare for publishing** 發佈。
+
+> **驗證狀態**：Windows 真機 Wallpaper Engine 匯入與 10 項屬性即時調整尚屬**待驗收**（本機／CI 僅完成無頭瀏覽器與靜態產物稽核）。
 
 ## 授權與連結
 
 - 授權條款：[Apache-2.0](./LICENSE)
 - 免費瀏覽器試玩：[demo.sr.hoshivel.com](https://demo.sr.hoshivel.com/?utm_source=sr_wallpaper)
-- 官方網站：[sr.hoshivel.com](https://sr.hoshivel.com/?utm_source=sr_wallpaper)
+- 官方網站：[sr.hoshivel.com](https://sr.hoshivel.com/?utm_source=sr_wallpaper#play)

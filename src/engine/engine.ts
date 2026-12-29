@@ -78,6 +78,7 @@ function buildTiles(theme: ThemeId): Record<string, TileState> {
 export function createWorld(theme: ThemeId = "frostfire", mode: ModeId = "ambient", seed = 0x51a77e1d): WorldState {
   const world: WorldState = {
     theme,
+    preferredTheme: theme,
     mode,
     tiles: buildTiles(theme),
     pending: [],
@@ -145,12 +146,12 @@ export function loadPuzzle(world: WorldState, index: number): void {
 }
 
 export function setTheme(world: WorldState, theme: ThemeId): void {
+  world.preferredTheme = theme;
+  world.theme = theme;
   if (world.mode === "puzzle") {
-    world.theme = theme;
     // Preserve puzzle layout while updating ambient sky/palette theme.
     return;
   }
-  world.theme = theme;
   world.tiles = buildTiles(theme);
   world.pending = [];
   world.wisps = makeInitialWisps();
@@ -163,6 +164,7 @@ export function setMode(world: WorldState, mode: ModeId): void {
   if (mode === "puzzle") {
     loadPuzzle(world, world.puzzleIndex);
   } else {
+    world.theme = world.preferredTheme;
     world.tiles = buildTiles(world.theme);
     world.wisps = makeInitialWisps();
     world.puzzleSolved = false;

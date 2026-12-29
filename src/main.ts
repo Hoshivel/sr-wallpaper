@@ -15,11 +15,13 @@ import {
 import { THEME_IDS } from "./engine/maps.ts";
 import type { BrushKind, ModeId, ThemeId } from "./engine/types.ts";
 import { getMessages } from "./i18n/messages.ts";
+import { buildDemoUrl, buildOfficialPlayUrl } from "./links.ts";
 import { IslandRenderer } from "./render/islandCanvas.ts";
 import { playReactionChime, setSoundEnabled } from "./render/sfx.ts";
 import {
   DEFAULT_CONFIG,
   FrameLoopController,
+  parseGeneralProperties,
   parseUserProperties,
   registerWallpaperListener,
   type WallpaperConfig,
@@ -49,12 +51,15 @@ function mount(): void {
   if (!root) return;
 
   let config: WallpaperConfig = { ...DEFAULT_CONFIG };
+  let hostFpsLimit: number | null = null;
   let activeBrush: BrushKind = "fire";
   let hudCollapsed = false;
   let infoOpen = false;
   let lastPuzzleSignature = "";
 
   const world = createWorld(config.theme, config.mode);
+  let lastSyncedPuzzleIndex = world.puzzleIndex;
+  let lastSyncedWorldTheme = world.theme;
   setSoundEnabled(config.sound);
 
   // Build DOM cleanly with zero external assets.
@@ -307,7 +312,7 @@ function mount(): void {
       const dot = themeButtons.get(th)!;
       dot.title = msg.themes[th];
       dot.setAttribute("aria-label", msg.themes[th]);
-      dot.classList.toggle("active", config.theme === th);
+      dot.classList.toggle("active", world.theme === th);
     }
 
     soundBtn.innerHTML = config.sound ? ICONS.soundOn : ICONS.soundOff;
@@ -318,17 +323,22 @@ function mount(): void {
     collapseBtn.title = hudCollapsed ? msg.expandHud : msg.collapseHud;
     collapseBtn.setAttribute("aria-label", collapseBtn.title);
 
+    if (!config.showHud || hudCollapsed) {
+      infoOpen = false;
+    }
     const showPop = infoOpen && config.showHud && !hudCollapsed;
     popover.classList.toggle("sr-hidden", !showPop);
     popTitle.textContent = msg.infoTitle;
     popBody.textContent = msg.infoBody;
     popClose.title = msg.close;
-    demoLink.href = `https://demo.sr.hoshivel.com/?lang=${encodeURIComponent(config.locale)}&utm_source=sr_wallpaper`;
+    demoLink.href = buildDemoUrl(config.locale);
     demoLink.textContent = `${msg.infoDemoLink} ↗`;
-    officialLink.href = `https://sr.hoshivel.com/${encodeURIComponent(config.locale)}/#play?utm_source=sr_wallpaper`;
+    officialLink.href = buildOfficialPlayUrl(config.locale);
     officialLink.textContent = `${msg.infoOfficialLink} ↗`;
     githubLink.textContent = `${msg.infoGithubLink} ↗`;
 
+    lastSyncedPuzzleIndex = world.puzzleIndex;
+    lastSyncedWorldTheme = world.theme;
     lastPuzzleSignature = "";
     syncPuzzleBar();
     updateClock();
@@ -419,6 +429,7 @@ function mount(): void {
 
   const loop = new FrameLoopController({
     getFpsLimit: () => config.fpsLimit,
+    getHostFpsLimit: () => hostFpsLimit,
     getIdleThrottle: () => config.idleThrottle,
     onTick: (dt) => {
       stepWorld(world, dt);
@@ -430,8 +441,13 @@ function mount(): void {
             playReactionChime(e.kind);
           }
         }
-        syncPuzzleBar();
-      } else if (config.mode === "puzzle") {
+      }
+      if (world.puzzleIndex !== lastSyncedPuzzleIndex || world.theme !== lastSyncedWorldTheme) {
+        if (world.mode === "puzzle") {
+          activeBrush = getActivePuzzle(world).recommendedBrush;
+        }
+        syncUi();
+      } else if (events.length > 0 || config.mode === "puzzle") {
         syncPuzzleBar();
       }
       renderer.render(world, dt, {
@@ -449,6 +465,9 @@ function mount(): void {
       const prevTheme = config.theme;
       config = parseUserProperties(raw, config);
       setSoundEnabled(config.sound);
+      if (!config.showHud || hudCollapsed) {
+        infoOpen = false;
+      }
       if (config.mode !== prevMode) {
         setMode(world, config.mode);
         if (config.mode === "puzzle") {
@@ -460,6 +479,9 @@ function mount(): void {
       }
       syncUi();
       syncClockTimer();
+    },
+    onGeneralProperties: (raw) => {
+      hostFpsLimit = parseGeneralProperties(raw, hostFpsLimit);
     },
     onPaused: (paused) => {
       loop.setPaused(paused);
