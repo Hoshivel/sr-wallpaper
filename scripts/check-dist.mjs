@@ -13,29 +13,51 @@ const allowedOrigins = new Set([
   "https://www.w3.org",
 ]);
 
+function readFileOrNull(filePath) {
+  try {
+    return fs.readFileSync(filePath);
+  } catch (err) {
+    if (err && (err.code === "ENOENT" || err.code === "EISDIR")) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+function readDirOrEmpty(dirPath) {
+  try {
+    return fs.readdirSync(dirPath);
+  } catch (err) {
+    if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      return [];
+    }
+    throw err;
+  }
+}
+
 const errors = [];
+const requiredBuffers = new Map();
 
 for (const rel of required) {
-  const full = path.join(distDir, rel);
-  if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
+  const buf = readFileOrNull(path.join(distDir, rel));
+  if (!buf || buf.length === 0) {
     errors.push(`Missing or empty required file: dist/${rel}`);
+  } else {
+    requiredBuffers.set(rel, buf);
   }
 }
 
 // Verify preview.jpg starts with JPEG SOI marker (FF D8 FF).
-const previewPath = path.join(distDir, "preview.jpg");
-if (fs.existsSync(previewPath)) {
-  const buf = fs.readFileSync(previewPath);
-  if (buf.length < 3 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) {
-    errors.push("dist/preview.jpg is not a valid JPEG image (missing SOI header)");
-  }
+const previewBuf = requiredBuffers.get("preview.jpg");
+if (previewBuf && (previewBuf.length < 3 || previewBuf[0] !== 0xff || previewBuf[1] !== 0xd8 || previewBuf[2] !== 0xff)) {
+  errors.push("dist/preview.jpg is not a valid JPEG image (missing SOI header)");
 }
 
 // Validate dist/project.json structure and required Wallpaper Engine keys.
-const projectPath = path.join(distDir, "project.json");
-if (fs.existsSync(projectPath)) {
+const projectBuf = requiredBuffers.get("project.json");
+if (projectBuf) {
   try {
-    const manifest = JSON.parse(fs.readFileSync(projectPath, "utf8"));
+    const manifest = JSON.parse(projectBuf.toString("utf8"));
     if (manifest.type !== "web") errors.push(`project.json type must be "web", got "${manifest.type}"`);
     if (manifest.file !== "index.html") errors.push(`project.json file must be "index.html"`);
     if (manifest.preview !== "preview.jpg") errors.push(`project.json preview must be "preview.jpg"`);
@@ -66,9 +88,9 @@ if (fs.existsSync(projectPath)) {
 }
 
 // Verify every src / href in dist/index.html is strictly relative (no leading / or external scheme).
-const indexPath = path.join(distDir, "index.html");
-if (fs.existsSync(indexPath)) {
-  const html = fs.readFileSync(indexPath, "utf8");
+const indexBuf = requiredBuffers.get("index.html");
+if (indexBuf) {
+  const html = indexBuf.toString("utf8");
   const attrRegex = /\b(?:src|href)\s*=\s*["']([^"']+)["']/gi;
   for (const match of html.matchAll(attrRegex)) {
     const val = match[1];
@@ -86,32 +108,13 @@ if (fs.existsSync(indexPath)) {
 
 // Check built JS/CSS bundles for forbidden network calls or unapproved external URLs.
 const assetsDir = path.join(distDir, "assets");
-if (fs.existsSync(assetsDir)) {
-  for (const file of fs.readdirSync(assetsDir)) {
-    const full = path.join(assetsDir, file);
-    const content = fs.readFileSync(full, "utf8");
-    if (file.endsWith(".css")) {
-      if (/\burl\(\s*['"]?(?:https?:)?\/\//i.test(content) || /wss?:\/\//i.test(content)) {
-        errors.push(`dist/assets/${file} contains forbidden external or protocol-relative url()`);
-      }
-      const urls = content.match(/https?:\/\/[A-Za-z0-9.-]+/g) ?? [];
-      for (const u of urls) {
-        if (!allowedOrigins.has(u)) {
-          errors.push(`dist/assets/${file} references unapproved external origin: ${u}`);
-        }
-      }
-      continue;
-    }
-    if (!file.endsWith(".js")) continue;
-    if (
-      /\bfetch\s*\(/.test(content) ||
-      /\bWebSocket\s*\(/.test(content) ||
-      /\bEventSource\s*\(/.test(content) ||
-      /\bXMLHttpRequest\b/.test(content) ||
-      /\bsendBeacon\s*\(/.test(content) ||
-      /wss?:\/\//i.test(content)
-    ) {
-      errors.push(`dist/assets/${file} contains forbidden network API call`);
+for (const file of readDirOrEmpty(assetsDir)) {
+  const buf = readFileOrNull(path.join(assetsDir, file));
+  if (!buf) continue;
+  const content = buf.toString("utf8");
+  if (file.endsWith(".css")) {
+    if (/\burl\(\s*['"]?(?:https?:)?\/\//i.test(content) || /wss?:\/\//i.test(content)) {
+      errors.push(`dist/assets/${file} contains forbidden external or protocol-relative url()`);
     }
     const urls = content.match(/https?:\/\/[A-Za-z0-9.-]+/g) ?? [];
     for (const u of urls) {
@@ -119,13 +122,31 @@ if (fs.existsSync(assetsDir)) {
         errors.push(`dist/assets/${file} references unapproved external origin: ${u}`);
       }
     }
+    continue;
+  }
+  if (!file.endsWith(".js")) continue;
+  if (
+    /\bfetch\s*\(/.test(content) ||
+    /\bWebSocket\s*\(/.test(content) ||
+    /\bEventSource\s*\(/.test(content) ||
+    /\bXMLHttpRequest\b/.test(content) ||
+    /\bsendBeacon\s*\(/.test(content) ||
+    /wss?:\/\//i.test(content)
+  ) {
+    errors.push(`dist/assets/${file} contains forbidden network API call`);
+  }
+  const urls = content.match(/https?:\/\/[A-Za-z0-9.-]+/g) ?? [];
+  for (const u of urls) {
+    if (!allowedOrigins.has(u)) {
+      errors.push(`dist/assets/${file} references unapproved external origin: ${u}`);
+    }
   }
 }
 
 // Verify favicon.svg allowlist.
-const favPath = path.join(distDir, "favicon.svg");
-if (fs.existsSync(favPath)) {
-  const svg = fs.readFileSync(favPath, "utf8");
+const favBuf = requiredBuffers.get("favicon.svg");
+if (favBuf) {
+  const svg = favBuf.toString("utf8");
   const urls = svg.match(/https?:\/\/[A-Za-z0-9.-]+/g) ?? [];
   for (const u of urls) {
     if (!allowedOrigins.has(u)) {
@@ -135,13 +156,12 @@ if (fs.existsSync(favPath)) {
 }
 
 // Verify workshop ZIP integrity (header signature, EOCD signature, required entries).
-if (!fs.existsSync(workshopZip) || fs.statSync(workshopZip).size === 0) {
+const zip = readFileOrNull(workshopZip);
+if (!zip || zip.length === 0) {
   errors.push("Missing or empty dist-workshop/sr-wallpaper-workshop.zip");
+} else if (zip.length < 22 || zip.readUInt32LE(0) !== 0x04034b50) {
+  errors.push("Workshop ZIP has invalid local file header signature");
 } else {
-  const zip = fs.readFileSync(workshopZip);
-  if (zip.length < 22 || zip.readUInt32LE(0) !== 0x04034b50) {
-    errors.push("Workshop ZIP has invalid local file header signature");
-  }
   const eocdOffset = zip.length - 22;
   if (zip.readUInt32LE(eocdOffset) !== 0x06054b50) {
     errors.push("Workshop ZIP has invalid EOCD signature");
