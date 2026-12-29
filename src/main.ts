@@ -15,7 +15,7 @@ import {
 import { THEME_IDS } from "./engine/maps.ts";
 import type { BrushKind, ModeId, ThemeId } from "./engine/types.ts";
 import { getMessages } from "./i18n/messages.ts";
-import { buildDemoUrl, buildOfficialPlayUrl } from "./links.ts";
+import { ECOSYSTEM_LINKS, buildDemoUrl, buildOfficialPlayUrl } from "./links.ts";
 import { IslandRenderer } from "./render/islandCanvas.ts";
 import { playReactionChime, setSoundEnabled } from "./render/sfx.ts";
 import {
@@ -200,6 +200,8 @@ function mount(): void {
   // Quiet ? info popover (never auto-opens!).
   const popover = document.createElement("div");
   popover.className = "sr-popover sr-hidden";
+  popover.inert = true;
+  popover.setAttribute("aria-hidden", "true");
   const popHead = document.createElement("div");
   popHead.className = "sr-popover-head";
   const popTitle = document.createElement("div");
@@ -229,7 +231,22 @@ function mount(): void {
   githubLink.target = "_blank";
   githubLink.rel = "noopener noreferrer";
   popLinks.append(demoLink, officialLink, githubLink);
-  popover.append(popHead, popBody, popLinks);
+
+  const popEcoTitle = document.createElement("div");
+  popEcoTitle.className = "sr-popover-eco-title";
+  const popEcoLinks = document.createElement("div");
+  popEcoLinks.className = "sr-popover-eco";
+  const ecoLinkEls = new Map<(typeof ECOSYSTEM_LINKS)[number]["id"], HTMLAnchorElement>();
+  for (const item of ECOSYSTEM_LINKS) {
+    const a = document.createElement("a");
+    a.href = item.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    ecoLinkEls.set(item.id, a);
+    popEcoLinks.appendChild(a);
+  }
+
+  popover.append(popHead, popBody, popLinks, popEcoTitle, popEcoLinks);
   dockWrap.insertBefore(popover, puzzleBar);
 
   // Puzzle controls.
@@ -328,6 +345,9 @@ function mount(): void {
     }
     const showPop = infoOpen && config.showHud && !hudCollapsed;
     popover.classList.toggle("sr-hidden", !showPop);
+    popover.inert = !showPop;
+    popover.setAttribute("aria-hidden", String(!showPop));
+    infoBtn.setAttribute("aria-expanded", String(showPop));
     popTitle.textContent = msg.infoTitle;
     popBody.textContent = msg.infoBody;
     popClose.title = msg.close;
@@ -336,6 +356,11 @@ function mount(): void {
     officialLink.href = buildOfficialPlayUrl(config.locale);
     officialLink.textContent = `${msg.infoOfficialLink} ↗`;
     githubLink.textContent = `${msg.infoGithubLink} ↗`;
+    popEcoTitle.textContent = msg.infoEcosystemTitle;
+    for (const item of ECOSYSTEM_LINKS) {
+      const a = ecoLinkEls.get(item.id);
+      if (a) a.textContent = msg.infoEcosystem[item.id];
+    }
 
     lastSyncedPuzzleIndex = world.puzzleIndex;
     lastSyncedWorldTheme = world.theme;

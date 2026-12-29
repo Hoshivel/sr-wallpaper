@@ -1,5 +1,7 @@
 # 碎界互動桌布 · Shattered Realms Desktop Arena (`sr-wallpaper`)
 
+[✦ 碎界官網](https://sr.hoshivel.com/?utm_source=sr_wallpaper&utm_medium=readme) · [▶ 網頁免登入試玩](https://demo.sr.hoshivel.com/?utm_source=sr_wallpaper&utm_medium=readme) · [Minecraft (sr-mc)](https://github.com/Hoshivel/sr-mc) · [2D 微縮版 (sr-mini)](https://github.com/Hoshivel/sr-mini) · [互動桌布 (sr-wallpaper)](https://github.com/Hoshivel/sr-wallpaper)
+
 靜謐、低負載、可直接在桌面遊玩的 **2.5D 元素地形浮島 Web 桌布**，為 **Wallpaper Engine**（相容 Steam Workshop）設計，也可在任何現代桌面瀏覽器中直接開啟體驗。
 
 > A serene, ultra-low-idle-CPU playable 2.5D floating hex island Web Wallpaper for **Wallpaper Engine** (Steam Workshop ready), also playable directly in any desktop browser. Apache-2.0 licensed, zero runtime dependencies, 100% offline.
@@ -53,8 +55,23 @@ hoshi test
 
 > **驗證狀態**：Windows 真機 Wallpaper Engine 匯入與 10 項屬性即時調整尚屬**待驗收**（本機／CI 僅完成無頭瀏覽器與靜態產物稽核）。
 
+## 碎界衍生生態導航
+
+| 專案 | 遊戲／平台 | 衍生玩法簡介 |
+| :--- | :--- | :--- |
+| [sr-demo](https://github.com/Hoshivel/sr-demo) | Web / Cloudflare Workers | 純本地離線 2.5D 六角格元素戰術對戰（免登入試玩） |
+| [sr-mini](https://github.com/Hoshivel/sr-mini) | Web / itch.io | 極簡 2D 火柴人 7×5 元素連鎖謎題與無盡波次 |
+| [sr-wallpaper](https://github.com/Hoshivel/sr-wallpaper) | Wallpaper Engine / Web | 低負載 37 格浮島元素沙盒與靜謐微殘局 |
+| [sr-mc](https://github.com/Hoshivel/sr-mc) | Minecraft（Data Pack / Fabric / Forge / NeoForge / Quilt） | 零設定元素地形戰術資料包與多載入器模組 |
+| [sr-dst](https://github.com/Hoshivel/sr-dst) | Don't Starve Together（Lua 5.1） | 營火星盤與元素符文模組 |
+| [sr-balatro](https://github.com/Hoshivel/sr-balatro) | Balatro（Steamodded / Lua） | 元素連鎖牌組與小丑牌模組 |
+| [sr-mindustry](https://github.com/Hoshivel/sr-mindustry) | Mindustry v7/v8（PC / Android） | 元素迷宮塔防模組 |
+| [sr-terraria](https://github.com/Hoshivel/sr-terraria) | Terraria（tModLoader 1.4.4 / C#） | 元素法杖與星盤介面模組 |
+| [sr-stardew](https://github.com/Hoshivel/sr-stardew) | Stardew Valley 1.6（SMAPI / C#） | 星之果實沙龍第三台元素街機模組 |
+| [sr-sts](https://github.com/Hoshivel/sr-sts) | Slay the Spire（BaseMod / Java 8） | 地形編織者元素戰場模組 |
+
 ## 授權與連結
 
 - 授權條款：[Apache-2.0](./LICENSE)
-- 免費瀏覽器試玩：[demo.sr.hoshivel.com](https://demo.sr.hoshivel.com/?utm_source=sr_wallpaper)
-- 官方網站：[sr.hoshivel.com](https://sr.hoshivel.com/?utm_source=sr_wallpaper#play)
+- 免費瀏覽器試玩：[demo.sr.hoshivel.com](https://demo.sr.hoshivel.com/?utm_source=sr_wallpaper&utm_medium=readme)
+- 官方網站：[sr.hoshivel.com](https://sr.hoshivel.com/?utm_source=sr_wallpaper&utm_medium=readme#play)
