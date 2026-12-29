@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Shattered Realms Desktop Arena (碎界互動桌布) — A serene, low-CPU playable 2.5D elemental floating hex island for Wallpaper Engine. Cast fire, frost, stone walls, and emerald vines, solve calm micro-puzzles, or let autonomous Fire & Frost wisps tend the island.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "locale": {
+        "index": 0,
+        "options": [
+          { "label": "繁體中文", "value": "zh-TW" },
+          { "label": "简体中文", "value": "zh-CN" },
+          { "label": "English", "value": "en" },
+          { "label": "日本語", "value": "ja" }
+        ],
+        "order": 100,
+        "text": "Language / 語言",
+        "type": "combo",
+        "value": "zh-TW"
+      },
+      "mode": {
+        "index": 1,
+        "options": [
+          { "label": "Sandbox / 沙盒", "value": "sandbox" },
+          { "label": "Puzzle / 殘局", "value": "puzzle" },
+          { "label": "Ambient / 演武", "value": "ambient" }
+        ],
+        "order": 101,
+        "text": "Mode / 模式",
+        "type": "combo",
+        "value": "ambient"
+      },
+      "theme": {
+        "index": 2,
+        "options": [
+          { "label": "Frostfire / 霜焰浮島", "value": "frostfire" },
+          { "label": "Starmark / 星痕高臺", "value": "starmark" },
+          { "label": "Glacial / 冰原裂谷", "value": "glacial" }
+        ],
+        "order": 102,
+        "text": "Theme / 主題",
+        "type": "combo",
+        "value": "frostfire"
+      },
+      "fpsLimit": {
+        "editable": true,
+        "index": 3,
+        "max": 60,
+        "min": 15,
+        "order": 103,
+        "text": "FPS Limit / 幀率上限",
+        "type": "slider",
+        "value": 30
+      },
+      "idleThrottle": {
+        "index": 4,
+        "order": 104,
+        "text": "Idle Throttle (15 FPS) / 閒置降頻",
+        "type": "bool",
+        "value": true
+      },
+      "showClock": {
+        "index": 5,
+        "order": 105,
+        "text": "Show Clock / 顯示時鐘",
+        "type": "bool",
+        "value": true
+      },
+      "showHud": {
+        "index": 6,
+        "order": 106,
+        "text": "Show Controls / 顯示控制列",
+        "type": "bool",
+        "value": true
+      },
+      "particles": {
+        "index": 7,
+        "order": 107,
+        "text": "Ambient Particles / 環境微粒",
+        "type": "bool",
+        "value": true
+      },
+      "sound": {
+        "index": 8,
+        "order": 108,
+        "text": "Subtle Chimes / 輕柔音效",
+        "type": "bool",
+        "value": false
+      },
+      "schemecolor": {
+        "order": 109,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.07 0.10 0.18"
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "tags": ["Game", "Fantasy", "Interactive"],
+  "title": "Shattered Realms — Playable Elemental Island",
+  "type": "web",
+  "version": 1
+}

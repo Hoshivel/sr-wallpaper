@@ -1,0 +1,10 @@
+name: sr-wallpaper
+type: npm
+output: dist/
+
+dev:
+  open: http://localhost:5175
+  processes:
+    - name: web
+      run: npm run dev
+      ports: [5175]
