@@ -47,7 +47,7 @@ hoshi test
    - 在 Wallpaper Engine 編輯器開啟該資料夾內的 `project.json`。
 3. **方式 B（透過 Create Wallpaper 新建）**：
    - 開啟 **Wallpaper Engine** → 左下角 **Open Wallpaper / 開啟桌布** → **Create Wallpaper / 製作桌布**，選取 **`dist/index.html`**（由編輯器產生新的專案檔）。
-   - 將 `dist/assets/`、`dist/preview.jpg` 複製到新專案資料夾，並把 `dist/project.json` 內的 `general.properties` 合併進新專案的 `project.json`。
+   - 將 `dist/assets/`、`dist/favicon.svg`、`dist/preview.jpg` 複製到新專案資料夾，並把 `dist/project.json` 內的 `general.properties` 合併進新專案的 `project.json`。
 4. 在屬性面板可直接調整語言（`locale`）、模式（`mode`）、主題（`theme`）、幀率上限（`fpsLimit`）、閒置降頻（`idleThrottle`）、時鐘、控制列、微粒、音效與主題色；Wallpaper Engine 主程式的 `applyGeneralProperties.fps` 亦會自動生效並覆寫較高的幀率上限。
 5. 確認預覽圖 `dist/preview.jpg` 後，即可透過編輯器的 **Workshop → Prepare for publishing** 發佈。
 

@@ -230,7 +230,7 @@ function mount(): void {
   githubLink.rel = "noopener noreferrer";
   popLinks.append(demoLink, officialLink, githubLink);
   popover.append(popHead, popBody, popLinks);
-  root.appendChild(popover);
+  dockWrap.insertBefore(popover, puzzleBar);
 
   // Puzzle controls.
   pPrevBtn.addEventListener("click", () => {

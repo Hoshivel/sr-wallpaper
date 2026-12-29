@@ -321,11 +321,11 @@ body,
 
 /* Quiet ? info popover (never auto-opens) */
 .sr-popover {
-  position: fixed;
-  bottom: clamp(68px, 10vh, 88px);
+  position: absolute;
+  bottom: calc(100% + 12px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(312px, calc(100vw - 32px));
+  width: min(312px, calc(100vw - 24px));
   padding: 16px 18px;
   border-radius: 16px;
   background: rgba(11, 16, 30, 0.84);
@@ -335,6 +335,11 @@ body,
   box-shadow: 0 18px 48px rgba(2, 6, 16, 0.55);
   z-index: 20;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.sr-dock-wrap.sr-hidden,
+.sr-popover.sr-hidden {
+  transform: translateX(-50%) translateY(6px);
 }
 
 .sr-popover-head {
@@ -434,8 +439,7 @@ body,
     padding: 6px 10px;
   }
   .sr-popover {
-    bottom: 120px;
-    max-height: calc(100vh - 150px);
+    max-height: calc(100vh - 180px);
     overflow-y: auto;
   }
 }
