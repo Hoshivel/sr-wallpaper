@@ -85,6 +85,8 @@ function mount(): void {
 
   const puzzleBar = document.createElement("div");
   puzzleBar.className = "sr-puzzle-bar sr-hidden";
+  puzzleBar.inert = true;
+  puzzleBar.setAttribute("aria-hidden", "true");
   const pPrevBtn = document.createElement("button");
   pPrevBtn.className = "sr-mini-btn";
   pPrevBtn.innerHTML = ICONS.prev;
@@ -178,6 +180,7 @@ function mount(): void {
   infoBtn.className = "sr-icon-btn sr-collapsible";
   infoBtn.innerHTML = ICONS.info;
   infoBtn.setAttribute("aria-label", "Info");
+  infoBtn.setAttribute("aria-controls", "sr-info-popover");
   infoBtn.addEventListener("click", () => {
     loop.notifyActivity();
     infoOpen = !infoOpen;
@@ -193,25 +196,45 @@ function mount(): void {
     syncUi();
   });
 
+  const collapsibleEls: HTMLElement[] = [
+    modeGroup,
+    div1,
+    brushGroup,
+    div2,
+    themeDots,
+    soundBtn,
+    infoBtn,
+  ];
+
   pill.append(modeGroup, div1, brushGroup, div2, themeDots, soundBtn, infoBtn, collapseBtn);
   dockWrap.append(puzzleBar, pill);
   root.appendChild(dockWrap);
 
   // Quiet ? info popover (never auto-opens!).
   const popover = document.createElement("div");
+  popover.id = "sr-info-popover";
   popover.className = "sr-popover sr-hidden";
+  popover.setAttribute("role", "dialog");
+  popover.setAttribute("aria-labelledby", "sr-info-popover-title");
   popover.inert = true;
   popover.setAttribute("aria-hidden", "true");
   const popHead = document.createElement("div");
   popHead.className = "sr-popover-head";
   const popTitle = document.createElement("div");
+  popTitle.id = "sr-info-popover-title";
   popTitle.className = "sr-popover-title";
   const popClose = document.createElement("button");
   popClose.className = "sr-mini-btn";
   popClose.innerHTML = ICONS.close;
   popClose.addEventListener("click", () => {
-    infoOpen = false;
-    syncUi();
+    closeInfoPopover(true);
+  });
+  popover.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && infoOpen) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeInfoPopover(true);
+    }
   });
   popHead.append(popTitle, popClose);
 
@@ -283,11 +306,47 @@ function mount(): void {
     }).format(now);
   }
 
+  function isVisibleFocusTarget(el: HTMLElement): boolean {
+    if (!el.isConnected || el.closest("[inert]") || el.closest(".sr-hidden")) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
+  }
+
+  function closeInfoPopover(restoreFocus: boolean): void {
+    if (!infoOpen) return;
+    const active = document.activeElement;
+    const focusWasInside = active instanceof HTMLElement && popover.contains(active);
+    infoOpen = false;
+    syncUi();
+    if ((restoreFocus || focusWasInside) && isVisibleFocusTarget(infoBtn)) {
+      infoBtn.focus();
+    }
+  }
+
   function syncPuzzleBar(): void {
     const msg = getMessages(config.locale);
     const show = config.showHud && !hudCollapsed && config.mode === "puzzle";
+    const activeBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusWasInPuzzleBar = activeBefore !== null && puzzleBar.contains(activeBefore);
+
     puzzleBar.classList.toggle("sr-hidden", !show);
-    if (!show) return;
+    puzzleBar.inert = !show;
+    puzzleBar.setAttribute("aria-hidden", String(!show));
+    if (!show) {
+      if (focusWasInPuzzleBar) {
+        const activeModeBtn = modeButtons.get(config.mode);
+        if (config.showHud && hudCollapsed && isVisibleFocusTarget(collapseBtn)) {
+          collapseBtn.focus();
+        } else if (config.showHud && !hudCollapsed && activeModeBtn && isVisibleFocusTarget(activeModeBtn)) {
+          activeModeBtn.focus();
+        } else if (config.showHud && isVisibleFocusTarget(collapseBtn)) {
+          collapseBtn.focus();
+        } else if (activeBefore) {
+          activeBefore.blur();
+        }
+      }
+      return;
+    }
 
     const puzzle = getActivePuzzle(world);
     const progress = countPuzzleProgress(world);
@@ -300,17 +359,37 @@ function mount(): void {
     pHintEl.textContent = msg.puzzleHints[puzzle.id];
     puzzleBar.classList.toggle("solved", world.puzzleSolved);
     pPrevBtn.title = msg.puzzlePrev;
+    pPrevBtn.setAttribute("aria-label", msg.puzzlePrev);
     pNextBtn.title = msg.puzzleNext;
+    pNextBtn.setAttribute("aria-label", msg.puzzleNext);
     pResetBtn.title = msg.reset;
+    pResetBtn.setAttribute("aria-label", msg.reset);
   }
 
   function syncUi(): void {
     const msg = getMessages(config.locale);
     document.title = msg.appTitle;
 
+    const activeBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusWasInDock = activeBefore !== null && dockWrap.contains(activeBefore);
+    const focusWasInPopover = activeBefore !== null && popover.contains(activeBefore);
+    const focusWasInPuzzleBar = activeBefore !== null && puzzleBar.contains(activeBefore);
+    const focusWasInCollapsible =
+      activeBefore !== null && collapsibleEls.some((el) => el.contains(activeBefore));
+
     clockEl.classList.toggle("sr-hidden", !config.showClock);
-    dockWrap.classList.toggle("sr-hidden", !config.showHud);
+    clockEl.setAttribute("aria-hidden", String(!config.showClock));
+
+    const showDock = config.showHud;
+    dockWrap.classList.toggle("sr-hidden", !showDock);
+    dockWrap.inert = !showDock;
+    dockWrap.setAttribute("aria-hidden", String(!showDock));
+
     pill.classList.toggle("collapsed", hudCollapsed);
+    for (const el of collapsibleEls) {
+      el.inert = hudCollapsed;
+      el.setAttribute("aria-hidden", String(hudCollapsed));
+    }
 
     for (const m of MODE_LIST) {
       const btn = modeButtons.get(m)!;
@@ -339,6 +418,7 @@ function mount(): void {
     collapseBtn.innerHTML = hudCollapsed ? ICONS.expand : ICONS.collapse;
     collapseBtn.title = hudCollapsed ? msg.expandHud : msg.collapseHud;
     collapseBtn.setAttribute("aria-label", collapseBtn.title);
+    collapseBtn.setAttribute("aria-expanded", String(!hudCollapsed));
 
     if (!config.showHud || hudCollapsed) {
       infoOpen = false;
@@ -351,6 +431,7 @@ function mount(): void {
     popTitle.textContent = msg.infoTitle;
     popBody.textContent = msg.infoBody;
     popClose.title = msg.close;
+    popClose.setAttribute("aria-label", msg.close);
     demoLink.href = buildDemoUrl(config.locale);
     demoLink.textContent = `${msg.infoDemoLink} ↗`;
     officialLink.href = buildOfficialPlayUrl(config.locale);
@@ -366,6 +447,40 @@ function mount(): void {
     lastSyncedWorldTheme = world.theme;
     lastPuzzleSignature = "";
     syncPuzzleBar();
+
+    // Ensure focus never remains trapped inside a newly hidden or collapsed container.
+    if (!showDock) {
+      if (focusWasInDock) {
+        const activeNow = document.activeElement;
+        if (activeNow instanceof HTMLElement && dockWrap.contains(activeNow)) {
+          activeNow.blur();
+        }
+      }
+    } else if (hudCollapsed) {
+      if (focusWasInPopover || focusWasInPuzzleBar || focusWasInCollapsible) {
+        if (isVisibleFocusTarget(collapseBtn)) {
+          collapseBtn.focus();
+        } else if (document.activeElement instanceof HTMLElement && dockWrap.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+      }
+    } else if (focusWasInPopover && !showPop) {
+      if (isVisibleFocusTarget(infoBtn)) {
+        infoBtn.focus();
+      } else if (document.activeElement instanceof HTMLElement && popover.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    } else if (focusWasInPuzzleBar && config.mode !== "puzzle") {
+      const activeModeBtn = modeButtons.get(config.mode);
+      if (activeModeBtn && isVisibleFocusTarget(activeModeBtn)) {
+        activeModeBtn.focus();
+      } else if (isVisibleFocusTarget(collapseBtn)) {
+        collapseBtn.focus();
+      } else if (document.activeElement instanceof HTMLElement && puzzleBar.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+
     updateClock();
   }
 
@@ -385,8 +500,7 @@ function mount(): void {
     if (ev.button !== 0) return;
     loop.notifyActivity();
     if (infoOpen) {
-      infoOpen = false;
-      syncUi();
+      closeInfoPopover(false);
       return;
     }
     const key = renderer.pickHex(ev.clientX, ev.clientY, world);
@@ -408,8 +522,8 @@ function mount(): void {
   // Keyboard shortcuts for convenience (desktop browser testing & power users).
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && infoOpen) {
-      infoOpen = false;
-      syncUi();
+      ev.preventDefault();
+      closeInfoPopover(true);
       return;
     }
     const keyMap: Record<string, BrushKind> = {

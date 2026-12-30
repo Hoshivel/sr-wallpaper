@@ -12,6 +12,7 @@
     "dev": "vite --port 5175 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "test:e2e": "node --test test/keyboard-focus.playwright.mjs",
     "build": "npm run typecheck && npm test && vite build && node scripts/build-workshop.mjs && node scripts/check-dist.mjs",
     "preview": "vite preview --port 4175 --strictPort"
   },
