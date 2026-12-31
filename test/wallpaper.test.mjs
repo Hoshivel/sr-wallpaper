@@ -501,3 +501,17 @@ test("official site and demo URLs match sr-web locale routes and attribution par
     ],
   );
 });
+
+test("main.ts blurs popover focus on showHud=false and ignores 1-5 brush hotkeys while info dialog is open", () => {
+  const mainSrc = fs.readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(
+    mainSrc,
+    /if \(!showDock\)\s*\{\s*if \(focusWasInDock \|\| focusWasInPopover\)[\s\S]{0,200}dockWrap\.contains\(activeNow\) \|\| popover\.contains\(activeNow\)/,
+    "!showDock must explicitly blur active focus inside either dockWrap or popover",
+  );
+  assert.match(
+    mainSrc,
+    /if \(ev\.key === "Escape" && infoOpen\)[\s\S]{0,120}return;\s*\}\s*if \(infoOpen\) return;/,
+    "keydown handler must suppress numeric 1-5 brush shortcuts while info dialog is open",
+  );
+});
