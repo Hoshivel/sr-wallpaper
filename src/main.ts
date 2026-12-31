@@ -450,9 +450,9 @@ function mount(): void {
 
     // Ensure focus never remains trapped inside a newly hidden or collapsed container.
     if (!showDock) {
-      if (focusWasInDock) {
+      if (focusWasInDock || focusWasInPopover) {
         const activeNow = document.activeElement;
-        if (activeNow instanceof HTMLElement && dockWrap.contains(activeNow)) {
+        if (activeNow instanceof HTMLElement && (dockWrap.contains(activeNow) || popover.contains(activeNow))) {
           activeNow.blur();
         }
       }
@@ -526,6 +526,7 @@ function mount(): void {
       closeInfoPopover(true);
       return;
     }
+    if (infoOpen) return;
     const keyMap: Record<string, BrushKind> = {
       "1": "fire",
       "2": "frost",

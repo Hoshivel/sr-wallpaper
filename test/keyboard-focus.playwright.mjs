@@ -458,6 +458,55 @@ test("hidden/collapsed HUD containers exclude keyboard focus across 1280, 390, a
         const hudOffFromCollapse = await assertCleanFocus(page, `${vpLabel} showHud=false from collapseBtn`);
         assert.equal(hudOffFromCollapse.isBody, true, `${vpLabel} showHud=false from collapseBtn must blur to body`);
 
+        // F. Restore HUD, open info popover, confirm 1-5 brush hotkeys are suppressed while dialog is open,
+        // and verify rendered official/demo <a href> links match sr-web routes across all 4 locales.
+        await page.evaluate(() => {
+          window.wallpaperPropertyListener.applyUserProperties({ showHud: { value: true } });
+        });
+        await page.waitForFunction(() => {
+          const dock = document.querySelector(".sr-dock-wrap");
+          return dock && !dock.inert && Number(window.getComputedStyle(dock).opacity) === 1;
+        });
+        await page.keyboard.press("1");
+        const activeBeforeDialog = await page.evaluate(
+          () => document.querySelector(".sr-icon-btn.active[data-brush]")?.getAttribute("data-brush") ?? null,
+        );
+        assert.equal(activeBeforeDialog, "fire", `${vpLabel} hotkey 1 should select fire when dialog closed`);
+
+        await page.focus('[aria-controls="sr-info-popover"]');
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => {
+          const pop = document.querySelector(".sr-popover");
+          return pop && !pop.inert && Number(window.getComputedStyle(pop).opacity) === 1;
+        });
+        await page.keyboard.press("2");
+        const activeWhileDialogOpen = await page.evaluate(
+          () => document.querySelector(".sr-icon-btn.active[data-brush]")?.getAttribute("data-brush") ?? null,
+        );
+        assert.equal(activeWhileDialogOpen, "fire", `${vpLabel} hotkey 2 must not mutate brush while info dialog is open`);
+
+        const expectedLocalePaths = { "zh-TW": "/", "zh-CN": "/zh-cn/", en: "/en/", ja: "/ja/" };
+        for (const [locale, expectedPath] of Object.entries(expectedLocalePaths)) {
+          await page.evaluate((loc) => {
+            window.wallpaperPropertyListener.applyUserProperties({ locale: { value: loc } });
+          }, locale);
+          const hrefs = await page.evaluate(() => [...document.querySelectorAll(".sr-popover-links a")].map((a) => a.href));
+          const official = hrefs.find((h) => h.startsWith("https://sr.hoshivel.com"));
+          const demo = hrefs.find((h) => h.startsWith("https://demo.sr.hoshivel.com"));
+          assert.ok(official, `${vpLabel} missing official link for ${locale}`);
+          assert.ok(demo, `${vpLabel} missing demo link for ${locale}`);
+          const uOff = new URL(official);
+          assert.equal(uOff.pathname, expectedPath, `${vpLabel} official path for ${locale}`);
+          assert.equal(uOff.searchParams.get("utm_source"), "sr_wallpaper");
+          assert.equal(uOff.searchParams.get("utm_medium"), "in_game");
+          assert.equal(uOff.hash, "#play");
+          const uDemo = new URL(demo);
+          assert.equal(uDemo.pathname, "/");
+          assert.equal(uDemo.searchParams.get("lang"), locale);
+          assert.equal(uDemo.searchParams.get("utm_source"), "sr_wallpaper");
+        }
+        await page.keyboard.press("Escape");
+
         assert.deepEqual(errors, [], `${vpLabel} console/page errors: ${errors.join("; ")}`);
         assert.deepEqual(
           externalRequests,
