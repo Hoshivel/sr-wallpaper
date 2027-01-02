@@ -500,6 +500,12 @@ test("official site and demo URLs match sr-web locale routes and attribution par
       "https://github.com/Hoshivel/sr-mindustry",
     ],
   );
+  for (const link of ECOSYSTEM_LINKS) {
+    assert.ok(!/github\.com\/Hoshivel\/sr-demo/i.test(link.href));
+  }
+  const readme = fs.readFileSync(path.resolve("README.md"), "utf8");
+  assert.ok(!/github\.com\/Hoshivel\/sr-demo/i.test(readme), "README must not link to private sr-demo repo");
+  assert.match(readme, /\[sr-demo\]\(https:\/\/demo\.sr\.hoshivel\.com\/\?utm_source=sr_wallpaper&utm_medium=readme\)/);
 });
 
 test("main.ts blurs popover focus on showHud=false and ignores 1-5 brush hotkeys while info dialog is open", () => {

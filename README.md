@@ -59,7 +59,7 @@ hoshi test
 
 | 專案 | 遊戲／平台 | 衍生玩法簡介 |
 | :--- | :--- | :--- |
-| [sr-demo](https://github.com/Hoshivel/sr-demo) | Web / Cloudflare Workers | 純本地離線 2.5D 六角格元素戰術對戰（免登入試玩） |
+| [sr-demo](https://demo.sr.hoshivel.com/?utm_source=sr_wallpaper&utm_medium=readme) | Web / Cloudflare Workers | 純本地離線 2.5D 六角格元素戰術對戰（免登入試玩） |
 | [sr-mini](https://github.com/Hoshivel/sr-mini) | Web / itch.io | 極簡 2D 火柴人 7×5 元素連鎖謎題與無盡波次 |
 | [sr-wallpaper](https://github.com/Hoshivel/sr-wallpaper) | Wallpaper Engine / Web | 低負載 37 格浮島元素沙盒與靜謐微殘局 |
 | [sr-mc](https://github.com/Hoshivel/sr-mc) | Minecraft（Data Pack / Fabric / Forge / NeoForge / Quilt） | 零設定元素地形戰術資料包與多載入器模組 |
